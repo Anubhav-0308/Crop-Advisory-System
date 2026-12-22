@@ -1,8 +1,11 @@
 import apiClient from './apiClient';
 
 export interface FarmerProfile {
-  id: number;
-  user_id: number;
+  id: string;
+  user_id: string;
+  full_name?: string;
+  phone?: string;
+  email?: string;
   date_of_birth?: string;
   gender?: string;
   state?: string;
@@ -17,8 +20,8 @@ export interface FarmerProfile {
 }
 
 export interface Field {
-  id: number;
-  farmer_id: number;
+  id: string;
+  farmer_id: string;
   field_name: string;
   crop?: string;
   acreage?: number;
@@ -64,7 +67,7 @@ export const farmerApi = {
     return res.data.data;
   },
 
-  getField: async (id: number): Promise<Field> => {
+  getField: async (id: string): Promise<Field> => {
     const res = await apiClient.get(`/fields/${id}`);
     return res.data.data;
   },
@@ -74,12 +77,12 @@ export const farmerApi = {
     return res.data.data;
   },
 
-  updateField: async (id: number, data: Partial<Field>): Promise<Field> => {
+  updateField: async (id: string, data: Partial<Field>): Promise<Field> => {
     const res = await apiClient.put(`/fields/${id}`, data);
     return res.data.data;
   },
 
-  deleteField: async (id: number): Promise<void> => {
+  deleteField: async (id: string): Promise<void> => {
     await apiClient.delete(`/fields/${id}`);
   },
 };

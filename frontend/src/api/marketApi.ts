@@ -1,7 +1,7 @@
 import apiClient from './apiClient';
 
 export interface Mandi {
-  id: number;
+  id: string;
   name: string;
   state: string;
   district: string;
@@ -10,17 +10,19 @@ export interface Mandi {
 }
 
 export interface Commodity {
-  id: number;
+  id: string;
   name: string;
   category?: string;
   unit: string;
 }
 
 export interface MandiPrice {
-  id: number;
-  mandi_id: number;
+  id: string;
+  mandi_id: string;
   mandi_name: string;
-  commodity_id: number;
+  state?: string;
+  district?: string;
+  commodity_id: string;
   commodity_name: string;
   date: string;
   min_price: number;
@@ -30,9 +32,9 @@ export interface MandiPrice {
 }
 
 export interface PricePrediction {
-  commodity_id: number;
+  commodity_id: string;
   commodity_name: string;
-  mandi_id: number;
+  mandi_id: string;
   mandi_name: string;
   prediction_date: string;
   predicted_price: number;
@@ -42,7 +44,7 @@ export interface PricePrediction {
 }
 
 export interface MandiOpportunity {
-  mandi_id: number;
+  mandi_id: string;
   mandi_name: string;
   state: string;
   district: string;
@@ -74,8 +76,8 @@ export const marketApi = {
   },
 
   getPrices: async (params: {
-    commodity_id?: number;
-    mandi_id?: number;
+    commodity_id?: string;
+    mandi_id?: string;
     from_date?: string;
     to_date?: string;
   }): Promise<MandiPrice[]> => {
@@ -83,14 +85,14 @@ export const marketApi = {
     return res.data.data;
   },
 
-  getHistory: async (commodity_id: number, mandi_id: number, days?: number): Promise<MandiPrice[]> => {
+  getHistory: async (commodity_id: string, mandi_id: string, days?: number): Promise<MandiPrice[]> => {
     const res = await apiClient.get('/market/history', {
       params: { commodity_id, mandi_id, days },
     });
     return res.data.data;
   },
 
-  getPrediction: async (commodity_id: number, mandi_id: number): Promise<PricePrediction> => {
+  getPrediction: async (commodity_id: string, mandi_id: string): Promise<PricePrediction> => {
     const res = await apiClient.get('/market/predictions', {
       params: { commodity_id, mandi_id },
     });
@@ -98,7 +100,7 @@ export const marketApi = {
   },
 
   calculateOpportunity: async (data: {
-    commodity_id: number;
+    commodity_id: string;
     quantity_quintals: number;
     origin_lat: number;
     origin_lon: number;

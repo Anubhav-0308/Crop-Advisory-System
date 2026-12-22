@@ -17,7 +17,7 @@ export default function MarketOpportunity() {
     mutationFn: () => {
       if (!form.commodity_id || !form.quantity_quintals) throw new Error('Please fill all required fields');
       return marketApi.calculateOpportunity({
-        commodity_id: parseInt(form.commodity_id),
+        commodity_id: form.commodity_id,
         quantity_quintals: parseFloat(form.quantity_quintals),
         origin_lat: parseFloat(form.origin_lat),
         origin_lon: parseFloat(form.origin_lon),

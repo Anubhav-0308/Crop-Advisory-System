@@ -8,7 +8,7 @@ export default function SchemeDetail() {
   const { id } = useParams<{ id: string }>();
   const { data: scheme, isLoading } = useQuery({
     queryKey: ['scheme', id],
-    queryFn: () => schemeApi.getScheme(Number(id)),
+    queryFn: () => schemeApi.getScheme(id as string),
   });
 
   if (isLoading) return <div style={{ padding: '2rem', color: '#78716c' }}>Loading scheme...</div>;

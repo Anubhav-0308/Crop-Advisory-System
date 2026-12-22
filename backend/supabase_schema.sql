@@ -1,17 +1,48 @@
--- Supabase Schema for Cropvise
+-- =============================================================================
+-- AA Farmer - PostgreSQL 18 Table Definitions
+-- Run inside the "Farmer" database Query Tool in pgAdmin 4
+-- =============================================================================
 
--- Enable UUID extension
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- Trigger function to automatically maintain updated_at
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
 
--- 1. Profiles (Farmer profiles linked to Auth)
+-- 1. Users (replaces Supabase auth.users)
+CREATE TABLE IF NOT EXISTS public.users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL UNIQUE,
+    email TEXT UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'farmer' CHECK (role IN ('farmer', 'admin', 'agronomist')),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    avatar_url TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS users_phone_idx ON public.users(phone);
+CREATE INDEX IF NOT EXISTS users_role_idx ON public.users(role);
+
+DROP TRIGGER IF EXISTS trg_users_updated_at ON public.users;
+CREATE TRIGGER trg_users_updated_at
+    BEFORE UPDATE ON public.users
+    FOR EACH ROW
+    EXECUTE FUNCTION public.set_updated_at();
+
+-- 2. Profiles (Farmer profiles linked to public.users)
 CREATE TABLE IF NOT EXISTS public.profiles (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
     full_name TEXT NOT NULL,
     phone TEXT NOT NULL UNIQUE,
     email TEXT,
-    role TEXT DEFAULT 'farmer',
-    is_active BOOLEAN DEFAULT true,
+    role TEXT NOT NULL DEFAULT 'farmer',
+    is_active BOOLEAN NOT NULL DEFAULT true,
     date_of_birth DATE,
     gender TEXT,
     state TEXT,
@@ -22,15 +53,21 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     irrigation_type TEXT,
     primary_crop TEXT,
     avatar_url TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS profiles_user_id_idx ON public.profiles(user_id);
 
--- 2. Fields
+DROP TRIGGER IF EXISTS trg_profiles_updated_at ON public.profiles;
+CREATE TRIGGER trg_profiles_updated_at
+    BEFORE UPDATE ON public.profiles
+    FOR EACH ROW
+    EXECUTE FUNCTION public.set_updated_at();
+
+-- 3. Fields
 CREATE TABLE IF NOT EXISTS public.fields (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    farmer_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    farmer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     field_name TEXT NOT NULL,
     crop TEXT,
     acreage NUMERIC,
@@ -39,112 +76,137 @@ CREATE TABLE IF NOT EXISTS public.fields (
     latitude NUMERIC,
     longitude NUMERIC,
     planting_date DATE,
-    status TEXT DEFAULT 'active',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS fields_farmer_id_idx ON public.fields(farmer_id);
 
--- 3. Schemes
+DROP TRIGGER IF EXISTS trg_fields_updated_at ON public.fields;
+CREATE TRIGGER trg_fields_updated_at
+    BEFORE UPDATE ON public.fields
+    FOR EACH ROW
+    EXECUTE FUNCTION public.set_updated_at();
+
+-- 4. Schemes
 CREATE TABLE IF NOT EXISTS public.schemes (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    name TEXT NOT NULL,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL UNIQUE,
     description TEXT,
     category TEXT,
-    state TEXT, -- null for national
+    state TEXT, -- NULL for national schemes
     eligibility TEXT,
     benefits TEXT,
     documents_required TEXT,
     application_process TEXT,
     official_url TEXT,
-    is_active BOOLEAN DEFAULT true,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    min_land_size NUMERIC,
+    max_land_size NUMERIC,
+    target_crop TEXT DEFAULT 'all',
+    target_gender TEXT DEFAULT 'all',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS schemes_category_idx ON public.schemes(category);
+CREATE INDEX IF NOT EXISTS schemes_state_idx ON public.schemes(state);
 
--- 4. Notifications
+DROP TRIGGER IF EXISTS trg_schemes_updated_at ON public.schemes;
+CREATE TRIGGER trg_schemes_updated_at
+    BEFORE UPDATE ON public.schemes
+    FOR EACH ROW
+    EXECUTE FUNCTION public.set_updated_at();
+
+-- 5. Notifications
 CREATE TABLE IF NOT EXISTS public.notifications (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    farmer_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    farmer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     message TEXT,
-    type TEXT,
-    is_read BOOLEAN DEFAULT false,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    type TEXT NOT NULL DEFAULT 'info',
+    is_read BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS notifications_farmer_created_idx
+    ON public.notifications(farmer_id, created_at DESC);
 
--- 5. Market (Mandis & Commodities)
+-- 6. Market (Mandis, Commodities, and Prices)
 CREATE TABLE IF NOT EXISTS public.mandis (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
     state TEXT,
     district TEXT,
     latitude NUMERIC,
     longitude NUMERIC,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE UNIQUE INDEX IF NOT EXISTS mandis_name_state_district_idx ON public.mandis(name, state, district);
+CREATE UNIQUE INDEX IF NOT EXISTS mandis_name_state_district_idx
+    ON public.mandis(name, COALESCE(state, ''), COALESCE(district, ''));
 
 CREATE TABLE IF NOT EXISTS public.commodities (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL UNIQUE,
     category TEXT,
-    unit TEXT DEFAULT 'quintal',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    unit TEXT NOT NULL DEFAULT 'quintal',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS public.mandi_prices (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    mandi_id UUID REFERENCES public.mandis(id) ON DELETE CASCADE,
-    commodity_id UUID REFERENCES public.commodities(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    mandi_id UUID NOT NULL REFERENCES public.mandis(id) ON DELETE CASCADE,
+    commodity_id UUID NOT NULL REFERENCES public.commodities(id) ON DELETE CASCADE,
     date DATE NOT NULL,
     min_price NUMERIC NOT NULL,
     max_price NUMERIC NOT NULL,
     modal_price NUMERIC NOT NULL,
-    unit TEXT DEFAULT 'quintal',
+    unit TEXT NOT NULL DEFAULT 'quintal',
     source TEXT DEFAULT 'data.gov.in',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE UNIQUE INDEX IF NOT EXISTS mandi_prices_unique_idx ON public.mandi_prices(mandi_id, commodity_id, date);
+CREATE UNIQUE INDEX IF NOT EXISTS mandi_prices_unique_idx
+    ON public.mandi_prices(mandi_id, commodity_id, date);
+CREATE INDEX IF NOT EXISTS mandi_prices_date_idx ON public.mandi_prices(date DESC);
 
--- 6. AI History Tables (Future readiness)
+DROP TRIGGER IF EXISTS trg_mandi_prices_updated_at ON public.mandi_prices;
+CREATE TRIGGER trg_mandi_prices_updated_at
+    BEFORE UPDATE ON public.mandi_prices
+    FOR EACH ROW
+    EXECUTE FUNCTION public.set_updated_at();
+
+-- 7. Disease Analyses
 CREATE TABLE IF NOT EXISTS public.disease_analyses (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    farmer_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    farmer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    field_id UUID REFERENCES public.fields(id) ON DELETE SET NULL,
     crop TEXT NOT NULL,
     predicted_disease TEXT,
     severity TEXT,
+    symptoms TEXT,
     recommendation TEXT,
     confidence NUMERIC,
     image_url TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    status TEXT NOT NULL DEFAULT 'completed',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS disease_analyses_farmer_created_idx
+    ON public.disease_analyses(farmer_id, created_at DESC);
 
+-- 8. Fertilizer Recommendations
 CREATE TABLE IF NOT EXISTS public.fertilizer_recommendations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    farmer_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    farmer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    field_id UUID REFERENCES public.fields(id) ON DELETE SET NULL,
     crop TEXT NOT NULL,
+    soil_type TEXT,
+    growth_stage TEXT,
     n_recommended NUMERIC,
     p_recommended NUMERIC,
     k_recommended NUMERIC,
     soil_health_score NUMERIC,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    recommendation TEXT,
+    status TEXT NOT NULL DEFAULT 'completed',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-
--- Row Level Security (Optional: Backend uses service key, so these are just standard practices)
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.fields ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.schemes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.mandis ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.commodities ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.mandi_prices ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.disease_analyses ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.fertilizer_recommendations ENABLE ROW LEVEL SECURITY;
-
--- Create policies (Optional: allowing all for now since backend service role bypasses RLS)
-CREATE POLICY "Enable read access for all users" ON public.profiles FOR SELECT USING (true);
-CREATE POLICY "Enable read access for all users" ON public.fields FOR SELECT USING (true);
-CREATE POLICY "Enable read access for all users" ON public.schemes FOR SELECT USING (true);
-CREATE POLICY "Enable read access for all users" ON public.mandis FOR SELECT USING (true);
-CREATE POLICY "Enable read access for all users" ON public.commodities FOR SELECT USING (true);
-CREATE POLICY "Enable read access for all users" ON public.mandi_prices FOR SELECT USING (true);
+CREATE INDEX IF NOT EXISTS fertilizer_recommendations_farmer_created_idx
+    ON public.fertilizer_recommendations(farmer_id, created_at DESC);

@@ -13,11 +13,11 @@ export default function FieldDetail() {
 
   const { data: field, isLoading } = useQuery({
     queryKey: ['field', id],
-    queryFn: () => farmerApi.getField(Number(id)),
+    queryFn: () => farmerApi.getField(id as string),
   });
 
   const deleteMut = useMutation({
-    mutationFn: () => farmerApi.deleteField(Number(id)),
+    mutationFn: () => farmerApi.deleteField(id as string),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['fields'] }); success('Field deleted.'); navigate('/fields'); },
     onError: () => error('Failed to delete field.'),
   });

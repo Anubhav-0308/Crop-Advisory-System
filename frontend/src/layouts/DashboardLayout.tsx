@@ -6,29 +6,33 @@ import {
   Wheat, Settings
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { useQuery } from '@tanstack/react-query';
 import { notificationApi } from '../api/schemeApi';
+import LanguageSwitcher from '../components/LanguageSwitcher';
+import { TranslationKey } from '../i18n/translations';
 
-const navItems = [
-  { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
-  { label: 'My Fields', to: '/fields', icon: Map },
-  { label: 'Crop Health', to: '/crop-health', icon: Leaf },
-  { label: 'Fertilizer', to: '/fertilizer', icon: FlaskConical },
-  { label: 'Market Prices', to: '/market', icon: TrendingUp },
-  { label: 'Market Opportunity', to: '/market/opportunity', icon: Wheat },
-  { label: 'Gov. Schemes', to: '/schemes', icon: ShieldCheck },
-  { label: 'Weather', to: '/weather', icon: Cloud },
-  { label: 'Notifications', to: '/notifications', icon: Bell },
+const navItems: { labelKey: TranslationKey; to: string; icon: any }[] = [
+  { labelKey: 'navDashboard', to: '/dashboard', icon: LayoutDashboard },
+  { labelKey: 'navFields', to: '/fields', icon: Map },
+  { labelKey: 'navCropHealth', to: '/crop-health', icon: Leaf },
+  { labelKey: 'navFertilizer', to: '/fertilizer', icon: FlaskConical },
+  { labelKey: 'navMarket', to: '/market', icon: TrendingUp },
+  { labelKey: 'navMarketOpp', to: '/market/opportunity', icon: Wheat },
+  { labelKey: 'navSchemes', to: '/schemes', icon: ShieldCheck },
+  { labelKey: 'navWeather', to: '/weather', icon: Cloud },
+  { labelKey: 'navNotifications', to: '/notifications', icon: Bell },
 ];
 
-const adminItems = [
-  { label: 'Admin Panel', to: '/admin', icon: Settings },
-  { label: 'Users', to: '/admin/users', icon: User },
-  { label: 'Schemes Admin', to: '/admin/schemes', icon: ShieldCheck },
+const adminItems: { labelKey: TranslationKey; to: string; icon: any }[] = [
+  { labelKey: 'navAdminPanel', to: '/admin', icon: Settings },
+  { labelKey: 'navUsers', to: '/admin/users', icon: User },
+  { labelKey: 'navSchemesAdmin', to: '/admin/schemes', icon: ShieldCheck },
 ];
 
 export default function DashboardLayout() {
   const { user, logout, isAdmin } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -77,7 +81,7 @@ export default function DashboardLayout() {
 
         {/* Navigation */}
         <nav className="sidebar-nav">
-          <div className="sidebar-section-label">Main Menu</div>
+          <div className="sidebar-section-label">{t('mainMenu')}</div>
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -87,7 +91,7 @@ export default function DashboardLayout() {
               onClick={() => setSidebarOpen(false)}
             >
               <item.icon size={18} className="nav-icon" />
-              {item.label}
+              {t(item.labelKey)}
               {item.to === '/notifications' && unreadCount > 0 && (
                 <span style={{
                   marginLeft: 'auto',
@@ -106,7 +110,7 @@ export default function DashboardLayout() {
 
           {isAdmin && (
             <>
-              <div className="sidebar-section-label" style={{ marginTop: '1rem' }}>Admin</div>
+              <div className="sidebar-section-label" style={{ marginTop: '1rem' }}>{t('adminMenu')}</div>
               {adminItems.map((item) => (
                 <NavLink
                   key={item.to}
@@ -116,20 +120,20 @@ export default function DashboardLayout() {
                   onClick={() => setSidebarOpen(false)}
                 >
                   <item.icon size={18} className="nav-icon" />
-                  {item.label}
+                  {t(item.labelKey)}
                 </NavLink>
               ))}
             </>
           )}
 
-          <div className="sidebar-section-label" style={{ marginTop: '1rem' }}>Account</div>
+          <div className="sidebar-section-label" style={{ marginTop: '1rem' }}>{t('accountMenu')}</div>
           <NavLink to="/profile" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={() => setSidebarOpen(false)}>
             <User size={18} className="nav-icon" />
-            Profile
+            {t('navProfile')}
           </NavLink>
           <button className="sidebar-nav-item" style={{ border: 'none', width: '100%' }} onClick={handleLogout}>
             <LogOut size={18} className="nav-icon" />
-            Logout
+            {t('logout')}
           </button>
         </nav>
 
@@ -138,7 +142,7 @@ export default function DashboardLayout() {
           <div className="user-avatar" style={{ padding: 0, overflow: 'hidden' }}>
             {user?.avatar_url ? (
               <img 
-                src={user.avatar_url.startsWith('http') ? user.avatar_url : `${import.meta.env.VITE_API_BASE_URL?.replace('/api/v1', '') || 'http://localhost:8000'}${user.avatar_url}`} 
+                src={user.avatar_url.startsWith('http') ? user.avatar_url : `${import.meta.env.VITE_API_BASE_URL?.replace('/api/v1', '') || 'http://localhost:5000'}${user.avatar_url}`} 
                 alt="Avatar" 
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
               />
@@ -169,6 +173,7 @@ export default function DashboardLayout() {
             {/* Dynamic title based on current route is handled per page */}
           </div>
           <div className="topbar-actions">
+            <LanguageSwitcher compact />
             <NavLink to="/notifications" className="btn-icon relative">
               <Bell size={18} />
               {unreadCount > 0 && <span className="notification-dot" />}
@@ -176,7 +181,7 @@ export default function DashboardLayout() {
             <NavLink to="/profile" className="user-avatar" style={{ textDecoration: 'none', fontSize: '0.875rem', padding: 0, overflow: 'hidden' }}>
               {user?.avatar_url ? (
                 <img 
-                  src={user.avatar_url.startsWith('http') ? user.avatar_url : `${import.meta.env.VITE_API_BASE_URL?.replace('/api/v1', '') || 'http://localhost:8000'}${user.avatar_url}`} 
+                  src={user.avatar_url.startsWith('http') ? user.avatar_url : `${import.meta.env.VITE_API_BASE_URL?.replace('/api/v1', '') || 'http://localhost:5000'}${user.avatar_url}`} 
                   alt="Avatar" 
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
                 />

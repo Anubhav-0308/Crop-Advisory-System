@@ -22,7 +22,7 @@ export default function Fertilizer() {
       if (!form.crop || !form.soil_type || !form.growth_stage) throw new Error('Please fill all required fields');
       return fertilizerApi.recommend({
         crop: form.crop, soil_type: form.soil_type, growth_stage: form.growth_stage,
-        field_id: form.field_id ? parseInt(form.field_id) : undefined,
+        field_id: form.field_id || undefined,
       });
     },
     onSuccess: (data) => { setResult(data); refetchHistory(); success('Recommendation generated!'); },

@@ -1,7 +1,7 @@
-import React from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Map } from 'lucide-react';
 import { farmerApi } from '../api/farmerApi';
 import { useToast } from '../components/ui/Toast';
@@ -13,25 +13,55 @@ const STATUSES = ['active', 'fallow', 'harvested', 'planned'];
 
 export default function FieldNew() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get('edit');
   const qc = useQueryClient();
   const { success, error } = useToast();
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { data: existingField } = useQuery({
+    queryKey: ['field', editId],
+    queryFn: () => farmerApi.getField(editId as string),
+    enabled: !!editId,
+  });
+
+  const { register, handleSubmit, reset, formState: { errors } } = useForm({
     defaultValues: { field_name: '', crop: '', acreage: '', soil_type: '', irrigation_type: '', status: 'active', planting_date: '', latitude: '', longitude: '' }
   });
 
-  const createMut = useMutation({
-    mutationFn: (data: any) => farmerApi.createField(data),
+  useEffect(() => {
+    if (existingField) {
+      reset({
+        field_name: existingField.field_name || '',
+        crop: existingField.crop || '',
+        acreage: existingField.acreage !== undefined ? String(existingField.acreage) : '',
+        soil_type: existingField.soil_type || '',
+        irrigation_type: existingField.irrigation_type || '',
+        status: existingField.status || 'active',
+        planting_date: existingField.planting_date ? existingField.planting_date.split('T')[0] : '',
+        latitude: existingField.latitude !== undefined ? String(existingField.latitude) : '',
+        longitude: existingField.longitude !== undefined ? String(existingField.longitude) : '',
+      });
+    }
+  }, [existingField, reset]);
+
+  const saveMut = useMutation({
+    mutationFn: (data: any) => (editId ? farmerApi.updateField(editId, data) : farmerApi.createField(data)),
     onSuccess: (field) => {
       qc.invalidateQueries({ queryKey: ['fields'] });
-      success(`Field "${field.field_name}" created successfully!`);
-      navigate('/fields');
+      if (editId) {
+        qc.invalidateQueries({ queryKey: ['field', editId] });
+        success(`Field "${field.field_name}" updated successfully!`);
+        navigate(`/fields/${editId}`);
+      } else {
+        success(`Field "${field.field_name}" created successfully!`);
+        navigate('/fields');
+      }
     },
-    onError: () => error('Failed to create field.'),
+    onError: () => error(editId ? 'Failed to update field.' : 'Failed to create field.'),
   });
 
   const onSubmit = (data: any) => {
-    createMut.mutate({
+    saveMut.mutate({
       ...data,
       acreage: data.acreage ? parseFloat(data.acreage) : undefined,
       latitude: data.latitude ? parseFloat(data.latitude) : undefined,
@@ -42,11 +72,13 @@ export default function FieldNew() {
   return (
     <div>
       <div style={{ marginBottom: '1.5rem' }}>
-        <Link to="/fields" className="btn btn-sm btn-secondary" style={{ marginBottom: '1rem', display: 'inline-flex' }}>
-          <ArrowLeft size={14} /> Back to Fields
+        <Link to={editId ? `/fields/${editId}` : '/fields'} className="btn btn-sm btn-secondary" style={{ marginBottom: '1rem', display: 'inline-flex' }}>
+          <ArrowLeft size={14} /> {editId ? 'Back to Field' : 'Back to Fields'}
         </Link>
-        <h1 className="page-title">Add New Field</h1>
-        <p className="page-description">Register your agricultural land to start tracking crops and getting insights</p>
+        <h1 className="page-title">{editId ? 'Edit Field' : 'Add New Field'}</h1>
+        <p className="page-description">
+          {editId ? 'Update agricultural land and crop details' : 'Register your agricultural land to start tracking crops and getting insights'}
+        </p>
       </div>
 
       <div className="card" style={{ maxWidth: 700 }}>
@@ -113,9 +145,9 @@ export default function FieldNew() {
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', paddingTop: '0.5rem' }}>
-            <Link to="/fields" className="btn btn-secondary">Cancel</Link>
-            <button type="submit" className="btn btn-primary" disabled={createMut.isPending}>
-              {createMut.isPending ? 'Saving...' : <><Map size={16} /> Add Field</>}
+            <Link to={editId ? `/fields/${editId}` : '/fields'} className="btn btn-secondary">Cancel</Link>
+            <button type="submit" className="btn btn-primary" disabled={saveMut.isPending}>
+              {saveMut.isPending ? 'Saving...' : <><Map size={16} /> {editId ? 'Save Changes' : 'Add Field'}</>}
             </button>
           </div>
         </form>

@@ -14,7 +14,7 @@ export default function Notifications() {
   });
 
   const markReadMut = useMutation({
-    mutationFn: (id: number) => notificationApi.markRead(id),
+    mutationFn: (id: string) => notificationApi.markRead(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
   });
 

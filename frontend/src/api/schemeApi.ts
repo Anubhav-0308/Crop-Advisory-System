@@ -1,7 +1,7 @@
 import apiClient from './apiClient';
 
 export interface Scheme {
-  id: number;
+  id: string;
   name: string;
   description?: string;
   category?: string;
@@ -41,8 +41,8 @@ export interface WeatherData {
 }
 
 export interface Notification {
-  id: number;
-  farmer_id: number;
+  id: string;
+  farmer_id: string;
   title: string;
   message?: string;
   type: string;
@@ -61,7 +61,7 @@ export const schemeApi = {
     return res.data.data;
   },
 
-  getScheme: async (id: number): Promise<Scheme> => {
+  getScheme: async (id: string): Promise<Scheme> => {
     const res = await apiClient.get(`/schemes/${id}`);
     return res.data.data;
   },
@@ -85,7 +85,7 @@ export const notificationApi = {
     return res.data.data;
   },
 
-  markRead: async (id: number): Promise<Notification> => {
+  markRead: async (id: string): Promise<Notification> => {
     const res = await apiClient.patch(`/notifications/${id}/read`);
     return res.data.data;
   },

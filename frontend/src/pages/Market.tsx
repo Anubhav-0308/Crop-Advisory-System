@@ -6,8 +6,8 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { Link } from 'react-router-dom';
 
 export default function Market() {
-  const [selectedCommodity, setSelectedCommodity] = useState<number | null>(null);
-  const [selectedMandi, setSelectedMandi] = useState<number | null>(null);
+  const [selectedCommodity, setSelectedCommodity] = useState<string | null>(null);
+  const [selectedMandi, setSelectedMandi] = useState<string | null>(null);
 
   const { data: commodities = [] } = useQuery({ queryKey: ['commodities'], queryFn: marketApi.getCommodities });
   const { data: mandis = [] } = useQuery({ queryKey: ['mandis'], queryFn: () => marketApi.getMandis() });
@@ -59,14 +59,14 @@ export default function Market() {
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div className="form-group" style={{ flex: 1, minWidth: 200 }}>
             <label className="form-label">Commodity</label>
-            <select className="form-select" value={selectedCommodity ?? ''} onChange={e => setSelectedCommodity(e.target.value ? Number(e.target.value) : null)}>
+            <select className="form-select" value={selectedCommodity ?? ''} onChange={e => setSelectedCommodity(e.target.value || null)}>
               <option value="">All commodities</option>
               {commodities.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
           <div className="form-group" style={{ flex: 1, minWidth: 200 }}>
             <label className="form-label">Mandi</label>
-            <select className="form-select" value={selectedMandi ?? ''} onChange={e => setSelectedMandi(e.target.value ? Number(e.target.value) : null)}>
+            <select className="form-select" value={selectedMandi ?? ''} onChange={e => setSelectedMandi(e.target.value || null)}>
               <option value="">All mandis</option>
               {mandis.map((m: any) => <option key={m.id} value={m.id}>{m.name} ({m.state})</option>)}
             </select>
@@ -155,7 +155,7 @@ export default function Market() {
                     <tr key={p.id}>
                       <td style={{ fontWeight: 600 }}>{p.commodity_name}</td>
                       <td>{p.mandi_name}</td>
-                      <td><span className="badge badge-gray">{p.mandi_name?.split(' ')[0]}</span></td>
+                      <td><span className="badge badge-gray">{(p as any).state || p.mandi_name?.split(' ')[0]}</span></td>
                       <td>₹{p.min_price?.toFixed(0)}</td>
                       <td>₹{p.max_price?.toFixed(0)}</td>
                       <td style={{ fontWeight: 700, color: '#16a34a' }}>₹{p.modal_price?.toFixed(0)}</td>

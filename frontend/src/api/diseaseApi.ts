@@ -1,9 +1,9 @@
 import apiClient from './apiClient';
 
 export interface DiseaseAnalysis {
-  id: number;
-  farmer_id: number;
-  field_id?: number;
+  id: string;
+  farmer_id: string;
+  field_id?: string;
   image_url?: string;
   crop: string;
   predicted_disease?: string;
@@ -16,9 +16,9 @@ export interface DiseaseAnalysis {
 }
 
 export interface FertilizerRecommendation {
-  id: number;
-  farmer_id: number;
-  field_id?: number;
+  id: string;
+  farmer_id: string;
+  field_id?: string;
   crop: string;
   soil_type?: string;
   growth_stage?: string;
@@ -43,7 +43,7 @@ export const diseaseApi = {
     return res.data.data;
   },
 
-  getAnalysis: async (id: number): Promise<DiseaseAnalysis> => {
+  getAnalysis: async (id: string): Promise<DiseaseAnalysis> => {
     const res = await apiClient.get(`/disease/${id}`);
     return res.data.data;
   },
@@ -51,7 +51,7 @@ export const diseaseApi = {
 
 export const fertilizerApi = {
   recommend: async (data: {
-    field_id?: number;
+    field_id?: string;
     crop: string;
     soil_type: string;
     growth_stage: string;

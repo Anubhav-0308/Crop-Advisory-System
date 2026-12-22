@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Users, Map, Leaf, ShieldCheck } from 'lucide-react';
 import apiClient from '../../api/apiClient';
@@ -43,7 +44,7 @@ export default function AdminDashboard() {
               { label: '🏛️ Manage Schemes', to: '/admin/schemes' },
               { label: '📊 Market Data', to: '/market' },
             ].map(link => (
-              <a key={link.to} href={link.to} className="btn btn-secondary" style={{ justifyContent: 'flex-start' }}>{link.label}</a>
+              <Link key={link.to} to={link.to} className="btn btn-secondary" style={{ justifyContent: 'flex-start' }}>{link.label}</Link>
             ))}
           </div>
         </div>

@@ -7,9 +7,10 @@ import {
 } from 'lucide-react';
 import { dashboardApi } from '../api/schemeApi';
 import { PageSkeleton } from '../components/ui/Skeleton';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useLanguage } from '../contexts/LanguageContext';
 
 export default function Dashboard() {
+  const { t } = useLanguage();
   const { data, isLoading, error } = useQuery({
     queryKey: ['dashboard'],
     queryFn: dashboardApi.getDashboard,
@@ -19,10 +20,10 @@ export default function Dashboard() {
   if (error) return <div style={{ color: '#dc2626' }}>Failed to load dashboard. Please refresh.</div>;
 
   const stats = [
-    { label: 'Total Fields', value: data.total_fields, icon: Map, color: 'green', sub: `${data.active_fields} active` },
-    { label: 'Total Land', value: `${data.total_land_acres.toFixed(1)} acres`, icon: Sprout, color: 'amber', sub: 'cultivated area' },
-    { label: 'Current Crops', value: data.current_crops.length, icon: Leaf, color: 'blue', sub: data.current_crops.slice(0, 2).join(', ') || 'none' },
-    { label: 'Schemes Available', value: data.available_schemes, icon: ShieldCheck, color: 'purple', sub: 'Check eligibility' },
+    { label: t('statTotalFields'), value: data.total_fields, icon: Map, color: 'green', sub: `${data.active_fields} active` },
+    { label: t('statTotalLand'), value: `${data.total_land_acres.toFixed(1)} acres`, icon: Sprout, color: 'amber', sub: 'cultivated area' },
+    { label: t('statCurrentCrops'), value: data.current_crops.length, icon: Leaf, color: 'blue', sub: data.current_crops.slice(0, 2).join(', ') || 'none' },
+    { label: t('statSchemes'), value: data.available_schemes, icon: ShieldCheck, color: 'purple', sub: 'Check eligibility' },
   ];
 
   const weather = data.weather;
@@ -31,8 +32,8 @@ export default function Dashboard() {
     <div>
       {/* Page Header */}
       <div className="page-header">
-        <h1 className="page-title">Good morning, {data.farmer_name?.split(' ')[0]}! 👋</h1>
-        <p className="page-description">Here's what's happening on your farm today.</p>
+        <h1 className="page-title">{t('goodMorning')}, {data.farmer_name?.split(' ')[0]}! 👋</h1>
+        <p className="page-description">{t('dashboardSubtitle')}</p>
       </div>
 
       {/* Stats Grid */}
@@ -110,7 +111,7 @@ export default function Dashboard() {
               <div>
                 <div className="card-title">
                   <TrendingUp size={16} style={{ display: 'inline', marginRight: 6, color: '#16a34a' }} />
-                  Today's Prices
+                  {t('todaysPrices')}
                 </div>
                 <div className="card-subtitle">Mandi modal prices</div>
               </div>
@@ -144,9 +145,9 @@ export default function Dashboard() {
         <div className="card">
           <div className="card-header">
             <div>
-              <div className="card-title">
+                <div className="card-title">
                 <Leaf size={16} style={{ display: 'inline', marginRight: 6, color: '#16a34a' }} />
-                Disease Analyses
+                {t('diseaseAnalyses')}
               </div>
               <div className="card-subtitle">Recent crop health scans</div>
             </div>
@@ -194,7 +195,7 @@ export default function Dashboard() {
             <div>
               <div className="card-title">
                 <Bell size={16} style={{ display: 'inline', marginRight: 6, color: '#f59e0b' }} />
-                Notifications
+                {t('navNotifications')}
               </div>
               {data.unread_notifications > 0 && (
                 <span className="badge badge-red">{data.unread_notifications} new</span>
@@ -232,15 +233,15 @@ export default function Dashboard() {
       {/* Quick Actions */}
       <div className="card" style={{ marginTop: '1.25rem' }}>
         <div className="card-header">
-          <div className="card-title">Quick Actions</div>
+          <div className="card-title">{t('quickActions')}</div>
         </div>
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           {[
-            { label: 'Analyze Crop', to: '/crop-health', icon: Leaf, color: '#16a34a' },
-            { label: 'Check Market', to: '/market', icon: TrendingUp, color: '#2563eb' },
-            { label: 'Add Field', to: '/fields/new', icon: Map, color: '#7c3aed' },
-            { label: 'Find Schemes', to: '/schemes/eligible', icon: ShieldCheck, color: '#d97706' },
-            { label: 'Weather', to: '/weather', icon: Cloud, color: '#0891b2' },
+            { label: t('actionAnalyzeCrop'), to: '/crop-health', icon: Leaf, color: '#16a34a' },
+            { label: t('actionCheckMarket'), to: '/market', icon: TrendingUp, color: '#2563eb' },
+            { label: t('actionAddField'), to: '/fields/new', icon: Map, color: '#7c3aed' },
+            { label: t('actionFindSchemes'), to: '/schemes/eligible', icon: ShieldCheck, color: '#d97706' },
+            { label: t('navWeather'), to: '/weather', icon: Cloud, color: '#0891b2' },
           ].map(action => (
             <Link key={action.to} to={action.to} className="btn btn-secondary" style={{ gap: '0.5rem' }}>
               <action.icon size={16} color={action.color} />
